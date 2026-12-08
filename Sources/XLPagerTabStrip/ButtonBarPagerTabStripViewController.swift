@@ -195,8 +195,16 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
         // b) The view is rotating.  This ensures that
         //    collectionView:layout:sizeForItemAtIndexPath: is called again and can use the views
         //    *new* frame so that the buttonBarView cell's actually get resized correctly
+        updateButtonBarLayout()
+    }
+
+    /// 탭 영역(셀 폭, 선택 바, 스크롤 위치)을 현재 폭 기준으로 다시 계산합니다.
+    /// 회전 완료 후처럼 폭이 확정된 시점에 호스트 VC에서 호출할 수 있습니다.
+    open func updateButtonBarLayout() {
+        guard isViewLoaded else { return }
         cachedCellWidths = calculateWidths()
         buttonBarView.collectionViewLayout.invalidateLayout()
+        buttonBarView.layoutIfNeeded()
         // When the view first appears or is rotated we also need to ensure that the barButtonView's
         // selectedBar is resized and its contentOffset/scroll is set correctly (the selected
         // tab/cell may end up either skewed or off screen after a rotation otherwise)
