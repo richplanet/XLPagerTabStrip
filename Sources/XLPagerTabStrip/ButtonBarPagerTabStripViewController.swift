@@ -202,9 +202,16 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
     /// 회전 완료 후처럼 폭이 확정된 시점에 호스트 VC에서 호출할 수 있습니다.
     open func updateButtonBarLayout() {
         guard isViewLoaded else { return }
-        cachedCellWidths = calculateWidths()
-        buttonBarView.collectionViewLayout.invalidateLayout()
-        buttonBarView.layoutIfNeeded()
+        // viewDidLayoutSubviews 시점에는 buttonBarView.frame이 아직 이전 폭일 수 있어서
+        // 셀 폭을 계산한 뒤 layoutIfNeeded()로 폭이 확정되면 달라질 수 있다.
+        // 확정된 폭으로 다시 계산해서 셀 폭과 현재 폭이 어긋나지 않도록 한다.
+        for _ in 0..<2 {
+            let widthUsed = buttonBarView.frame.size.width
+            cachedCellWidths = calculateWidths()
+            buttonBarView.collectionViewLayout.invalidateLayout()
+            buttonBarView.layoutIfNeeded()
+            if buttonBarView.frame.size.width == widthUsed { break }
+        }
         // When the view first appears or is rotated we also need to ensure that the barButtonView's
         // selectedBar is resized and its contentOffset/scroll is set correctly (the selected
         // tab/cell may end up either skewed or off screen after a rotation otherwise)
