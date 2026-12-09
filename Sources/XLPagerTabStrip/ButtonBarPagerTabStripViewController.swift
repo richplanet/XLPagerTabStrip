@@ -86,6 +86,10 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
         return self.calculateWidths()
     }()
     
+    /// 셀 폭을 마지막으로 계산했을 때의 buttonBarView 폭.
+    /// 화면에 보이지 않는 동안(다른 탭 등) 회전되어 폭만 바뀐 경우를 감지하는 데 사용한다.
+    private var lastCalculatedBarWidth: CGFloat = 0
+
     public var isSelectedAnimation: Bool = true
 
     override public init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
@@ -150,6 +154,14 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
             buttonBarView.dataSource = self
         }
         buttonBarView.scrollsToTop = false
+        buttonBarView.boundsWidthDidChangeHandler = { [weak self] in
+            // layout 도중에는 셀 폭을 바꿀 수 없으니 이번 런루프 안에서 바로 다시 계산한다.
+            DispatchQueue.main.async {
+                guard let self = self, self.isViewLoaded,
+                      self.buttonBarView.frame.size.width != self.lastCalculatedBarWidth else { return }
+                self.updateButtonBarLayout()
+            }
+        }
         let flowLayout = buttonBarView.collectionViewLayout as! UICollectionViewFlowLayout // swiftlint:disable:this force_cast
         flowLayout.scrollDirection = .horizontal
         flowLayout.minimumInteritemSpacing = settings.style.buttonBarMinimumInteritemSpacing ?? flowLayout.minimumInteritemSpacing
@@ -212,6 +224,7 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
             buttonBarView.layoutIfNeeded()
             if buttonBarView.frame.size.width == widthUsed { break }
         }
+        lastCalculatedBarWidth = buttonBarView.frame.size.width
         // When the view first appears or is rotated we also need to ensure that the barButtonView's
         // selectedBar is resized and its contentOffset/scroll is set correctly (the selected
         // tab/cell may end up either skewed or off screen after a rotation otherwise)
@@ -226,6 +239,7 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
         guard isViewLoaded else { return }
         buttonBarView.reloadData()
         cachedCellWidths = calculateWidths()
+        lastCalculatedBarWidth = buttonBarView.frame.size.width
         buttonBarView.moveTo(index: currentIndex, animated: false, swipeDirection: .none, pagerScroll: .yes, minimumWidth: calculateMinimumWidth(index: currentIndex))
     }
     

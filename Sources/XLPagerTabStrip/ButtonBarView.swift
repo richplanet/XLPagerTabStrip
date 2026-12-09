@@ -190,8 +190,18 @@ open class ButtonBarView: UICollectionView {
         selectedBar.frame = selectedBarFrame
     }
 
+    /// layout 후 bounds 폭이 이전 layout 때와 달라졌을 때 호출된다.
+    /// UIScrollView 안에 놓인 경우 VC의 viewDidLayoutSubviews 이후에 폭이 확정될 수 있어서,
+    /// 셀 폭을 확정된 폭으로 다시 계산하는 용도로 사용한다.
+    var boundsWidthDidChangeHandler: (() -> Void)?
+    private var lastLayoutWidth: CGFloat = 0
+
     override open func layoutSubviews() {
         super.layoutSubviews()
         updateSelectedBarYPosition()
+        if bounds.width != lastLayoutWidth {
+            lastLayoutWidth = bounds.width
+            boundsWidthDidChangeHandler?()
+        }
     }
 }
