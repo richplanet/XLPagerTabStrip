@@ -78,21 +78,23 @@ open class ButtonBarView: UICollectionView {
     open func move(fromIndex: Int, toIndex: Int, progressPercentage: CGFloat, pagerScroll: PagerScroll) {
         selectedIndex = progressPercentage > 0.5 ? toIndex : fromIndex
 
-        let fromFrame = layoutAttributesForItem(at: IndexPath(item: fromIndex, section: 0))!.frame
-        let numberOfItems = dataSource!.collectionView(self, numberOfItemsInSection: 0)
+        // 레이아웃이 아직 갱신되지 않아 속성을 얻지 못하면(reloadData 직후 등) 이번 갱신은 건너뛴다.
+        guard let fromFrame = layoutAttributesForItem(at: IndexPath(item: fromIndex, section: 0))?.frame,
+              let numberOfItems = dataSource?.collectionView(self, numberOfItemsInSection: 0) else { return }
 
         var toFrame: CGRect
 
         if toIndex < 0 || toIndex > numberOfItems - 1 {
             if toIndex < 0 {
-                let cellAtts = layoutAttributesForItem(at: IndexPath(item: 0, section: 0))
-                toFrame = cellAtts!.frame.offsetBy(dx: -cellAtts!.frame.size.width, dy: 0)
+                guard let cellAtts = layoutAttributesForItem(at: IndexPath(item: 0, section: 0)) else { return }
+                toFrame = cellAtts.frame.offsetBy(dx: -cellAtts.frame.size.width, dy: 0)
             } else {
-                let cellAtts = layoutAttributesForItem(at: IndexPath(item: (numberOfItems - 1), section: 0))
-                toFrame = cellAtts!.frame.offsetBy(dx: cellAtts!.frame.size.width, dy: 0)
+                guard let cellAtts = layoutAttributesForItem(at: IndexPath(item: (numberOfItems - 1), section: 0)) else { return }
+                toFrame = cellAtts.frame.offsetBy(dx: cellAtts.frame.size.width, dy: 0)
             }
         } else {
-            toFrame = layoutAttributesForItem(at: IndexPath(item: toIndex, section: 0))!.frame
+            guard let attributes = layoutAttributesForItem(at: IndexPath(item: toIndex, section: 0)) else { return }
+            toFrame = attributes.frame
         }
 
         var targetFrame = fromFrame
@@ -117,8 +119,8 @@ open class ButtonBarView: UICollectionView {
         var selectedBarFrame = selectedBar.frame
 
         let selectedCellIndexPath = IndexPath(item: selectedIndex, section: 0)
-        let attributes = layoutAttributesForItem(at: selectedCellIndexPath)
-        let selectedCellFrame = attributes!.frame
+        guard let attributes = layoutAttributesForItem(at: selectedCellIndexPath) else { return }
+        let selectedCellFrame = attributes.frame
 
         updateContentOffset(animated: animated, pagerScroll: pagerScroll, toFrame: selectedCellFrame, toIndex: (selectedCellIndexPath as NSIndexPath).row)
 

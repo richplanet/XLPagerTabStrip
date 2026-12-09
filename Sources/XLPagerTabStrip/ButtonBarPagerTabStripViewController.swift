@@ -235,7 +235,12 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
     // MARK: - Public Methods
 
     open override func reloadPagerTabStripView() {
+        // super 안에서 updateContent()가 불리면서 updateIndicator가 호출되는데,
+        // 이 시점에는 viewControllers만 새 값이고 buttonBarView는 이전 데이터(reloadData 전)라
+        // 인덱스가 어긋나 layoutAttributesForItem이 nil이 될 수 있다. 탭바는 아래에서 직접 갱신한다.
+        isReloadingPager = true
         super.reloadPagerTabStripView()
+        isReloadingPager = false
         guard isViewLoaded else { return }
         buttonBarView.reloadData()
         cachedCellWidths = calculateWidths()
@@ -284,7 +289,7 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
     }
 
     open func updateIndicator(for viewController: PagerTabStripViewController, fromIndex: Int, toIndex: Int) {
-        guard shouldUpdateButtonBarView else { return }
+        guard shouldUpdateButtonBarView, !isReloadingPager else { return }
         buttonBarView.moveTo(index: toIndex, animated: false, swipeDirection: toIndex < fromIndex ? .right : .left, pagerScroll: .yes, minimumWidth: calculateMinimumWidth(index: toIndex))
 
         if let changeCurrentIndex = changeCurrentIndex {
@@ -297,7 +302,7 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
     }
 
     open func updateIndicator(for viewController: PagerTabStripViewController, fromIndex: Int, toIndex: Int, withProgressPercentage progressPercentage: CGFloat, indexWasChanged: Bool) {
-        guard shouldUpdateButtonBarView else { return }
+        guard shouldUpdateButtonBarView, !isReloadingPager else { return }
         buttonBarView.move(fromIndex: fromIndex, toIndex: toIndex, progressPercentage: progressPercentage, pagerScroll: .yes)
         if let changeCurrentIndexProgressive = changeCurrentIndexProgressive {
             let oldIndexPath = IndexPath(item: currentIndex != fromIndex ? fromIndex : toIndex, section: 0)
@@ -489,6 +494,7 @@ open class ButtonBarPagerTabStripViewController: PagerTabStripViewController, Pa
     }
 
     private var shouldUpdateButtonBarView = true
+    private var isReloadingPager = false
     private var collectionViewDidLoad = false
 
 }
