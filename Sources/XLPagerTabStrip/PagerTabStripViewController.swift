@@ -318,6 +318,14 @@ open class PagerTabStripViewController: UIViewController, UIScrollViewDelegate {
 
     open func scrollViewDidScroll(_ scrollView: UIScrollView) {
         if containerView == scrollView {
+            if isViewRotating {
+                // 회전 중에는 safe area 변화 등으로 UIKit이 contentOffset을 페이지 경계에서 밀어낼 수 있다
+                // (가로 전환 시 좌측 safe area만큼 밀려 오른쪽에 빈 띠가 생김). 회전 애니메이션 안에서 바로 되돌린다.
+                let alignedOffset = pageOffsetForChild(at: pageBeforeRotate)
+                if scrollView.contentOffset.x != alignedOffset {
+                    scrollView.contentOffset = CGPoint(x: alignedOffset, y: scrollView.contentOffset.y)
+                }
+            }
             updateContent()
             lastContentOffset = scrollView.contentOffset.x
         }
@@ -354,6 +362,14 @@ open class PagerTabStripViewController: UIViewController, UIScrollViewDelegate {
             me.currentIndex = me.pageBeforeRotate
             me.preCurrentIndex = me.currentIndex
             me.updateIfNeeded()
+            // 회전 중 safe area 변화 등으로 contentOffset이 페이지 경계에서 어긋날 수 있다
+            // (예: 가로 전환 시 좌측 safe area만큼 밀려 오른쪽에 빈 띠가 생김). 회전이 끝나면 현재 페이지로 재정렬한다.
+            // 화면이 정리되었거나 뷰가 로드되지 않은 경우 containerView가 nil일 수 있다
+            guard me.isViewLoaded, let container = me.containerView else { return }
+            let alignedOffset = me.pageOffsetForChild(at: me.currentIndex)
+            if container.contentOffset.x != alignedOffset {
+                container.contentOffset = CGPoint(x: alignedOffset, y: 0)
+            }
         }
     }
 
